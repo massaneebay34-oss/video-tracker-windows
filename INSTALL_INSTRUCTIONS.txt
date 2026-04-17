@@ -1,0 +1,117 @@
+# Guide d'installation et d'exécution (débutant)
+
+Ce fichier vous explique, pas à pas, comment préparer votre environnement Python, installer les dépendances, et lancer l'application **video‑tracker‑windows** depuis le terminal.
+
+---
+
+## 1️⃣ Prérequis
+
+1. **Python** (version 3.8‑3.11) installé et accessible via la commande `python`.
+   - Sous Windows, téléchargez‑le depuis https://www.python.org/downloads/ et cochez **"Add Python to PATH"** pendant l'installation.
+2. **Git** (optionnel) si vous voulez cloner le dépôt.
+3. Une connexion internet pour télécharger les packages et les modèles YOLO.
+
+---
+
+## 2️⃣ Créer un environnement virtuel
+
+Un *environnement virtuel* permet d’isoler les dépendances du projet.
+
+```bash
+# Depuis le répertoire du projet
+cd "$(pwd)"
+# Crée l'environnement .venv (faites‑le une seule fois)
+python -m venv .venv
+```
+
+---
+
+## 3️⃣ Activer l'environnement
+
+### Windows Cmd
+
+```cmd
+.venv\Scripts\activate
+```
+
+### Windows PowerShell
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### macOS / Linux (si vous utilisez un autre OS)
+
+```bash
+source .venv/bin/activate
+```
+
+Après activation, votre invite de commande affichera `(.venv)` : cela signifie que vous travaillez dans l’environnement isolé.
+
+---
+
+## 4️⃣ Installer les dépendances Python
+
+Toutes les bibliothèques requises sont listées dans `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+```
+
+> **Note** : si vous voyez des avertissements sur des paquets qui nécessitent des roues (`wheel`) ou des compilateurs, assurez‑vous d’avoir les outils de construction (ex. : Microsoft Build Tools sur Windows).
+
+---
+
+## 5️⃣ Télécharger les modèles YOLO (facultatif)
+
+Le projet utilise des modèles YOLO pré‑entraînés. Deux modèles sont déjà présents :
+- `yolov8n.pt`
+- `yolo11m.pt`
+- `yolo11s.pt`
+
+Si vous avez besoin d’autres modèles, téléchargez‑les depuis https://github.com/ultralytics/ultralytics/releases et placez‑les dans le même répertoire que le script (`video‑tracker‑windows`).
+
+---
+
+## 6️⃣ Lancer l'application
+
+### 6.1 Lancer l'interface graphique (recommandé)
+
+```bash
+python launcher.py
+```
+
+Cette commande démarre le serveur FastAPI en arrière‑plan puis ouvre une fenêtre native grâce à **pywebview**.
+
+### 6.2 Lancer uniquement le serveur FastAPI (mode développement)
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Le serveur sera accessible à `http://127.0.0.1:8000`. Vous pouvez alors ouvrir le fichier `app/static/index.html` dans votre navigateur ou tester les endpoints avec `curl`/Postman.
+
+---
+
+## 7️⃣ Dépannage rapide
+
+- **Python non trouvé** : assurez‑vous que le répertoire d’installation de Python est bien dans votre variable d’environnement `PATH`.
+- **Erreur d'activation** : vérifiez que vous êtes bien dans le bon dossier (`.venv` doit être présent).
+- **Dépendances manquantes** : relancez `pip install -r requirements.txt`.
+- **Problème de modèle YOLO** : assurez‑vous que le fichier `.pt` est présent et que le chemin indiqué dans `app/video_processor.py` correspond.
+
+---
+
+## 8️⃣ Nettoyer l'environnement
+
+Pour désactiver l’environnement virtuel :
+
+```bash
+deactivate
+```
+
+Vous pouvez ensuite le supprimer entièrement en supprimant le dossier `.venv`.
+
+---
+
+*Bonne utilisation !*

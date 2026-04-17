@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Tracker Pro - Analyse de Mouvement</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --success-color: #059669;
+            --error-color: #dc2626;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --sidebar-width: 260px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: #1e293b;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 2rem 1.5rem;
+            border-bottom: 1px solid #334155;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            padding: 1rem 0;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #cbd5e1;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: #334155;
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: #334155;
+            color: white;
+            border-left-color: var(--primary-color);
+        }
+
+        .sidebar-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #334155;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        /* Tabs/Sections */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .card-header {
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--secondary-color);
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 0.625rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.625rem 1.25rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            border-color: var(--border-color);
+            color: var(--secondary-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f1f5f9;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn-outline:hover {
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        /* Status & Progress */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-idle { background: #f1f5f9; color: #475569; }
+        .status-running { background: #dbeafe; color: #1e40af; }
+        .status-done { background: #dcfce7; color: #166534; }
+        .status-error { background: #fee2e2; color: #991b1b; }
+
+        .progress-bar-container {
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 9999px;
+            height: 10px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        /* Results Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background: #f8fafc;
+            text-align: left;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            .mobile-header {
+                display: flex;
+            }
+        }
+
+        .mobile-header {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: #1e293b;
+            color: white;
+            padding: 0 1.5rem;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 101;
+        }
+
+        .menu-toggle {
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .ok { color: var(--success-color); font-weight: 600; }
+        .error { color: var(--error-color); font-weight: 600; }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            margin: 1rem 0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-header">
+        <h1>Video Tracker</h1>
+        <div class="menu-toggle" onclick="toggleMobileMenu()">☰</div>
+    </div>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h1>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                VideoTracker
+            </h1>
+        </div>
+        <div class="nav-links">
+            <div class="nav-item active" onclick="showTab('tab-config')" data-tab="tab-config">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-6M6 20V10M18 20V10M18 20V4"></path></svg>
+                Configuration
+            </div>
+            <div class="nav-item" onclick="showTab('tab-process')" data-tab="tab-process">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Analyse
+            </div>
+            <div class="nav-item" onclick="showTab('tab-results')" data-tab="tab-results">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                Résultats
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            v1.2.0 • Local Analysis
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- Tab: Configuration -->
+        <section id="tab-config" class="tab-content active">
+            <header class="card-header">
+                <h2>1. Calibration de l'Espace</h2>
+                <div id="calibStatus" class="status-badge status-idle">Prêt</div>
+            </header>
+            
+            <div class="grid">
+                <div class="card">
+                    <label>Vidéo pour calibration :</label>
+                    <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="btn btn-secondary" id="btn-select-calib">
+                            📁 Sélectionner...
+                        </button>
+                        <input type="hidden" id="calib_file_path" />
+                    </div>
+                    <p id="calib-file-name" class="hint">Aucun fichier sélectionné</p>
+                    
+                    <div style="display: flex; gap: 8px; margin-top: 1rem;">
+                        <a href="/calibration/ui" id="advanced-calib-link" class="btn btn-primary" style="width: 100%; text-align: center;">
+                            🎯 Ouvrir la Calibration Avancée
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Instructions</h3>
+                    <p class="hint" style="margin-top: 0.5rem;">
+                        La calibration avancée permet de définir précisément les distances réelles entre 4 points.<br>
+                        Cliquez sur le bouton ci-dessus pour ouvrir l'outil dédié.
+                    </p>
+                </div>
+            </div>
+
+            <header class="card-header" style="margin-top: 2rem;">
+                <h2>2. Paramètres d'Analyse</h2>
+            </header>
+
+            <div class="card">
+                <form id="upload-form">
+                    <div class="grid">
+                        <div class="form-group">
+                            <label>Vidéo à analyser :</label>
+                            <button type="button" class="btn btn-secondary" style="width: 100%;" id="btn-select-video">
+                                📂 Choisir le fichier...
+                            </button>
+                            <p id="selected-file-name" class="hint">Aucun fichier sélectionné</p>
+                            <input type="hidden" name="file_path" id="file_path_input" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label>Modèle YOLO :</label>
+                            <select name="model_name">
+                                <option value="yolo11m.pt">YOLO11 Medium (Recommandé)</option>
+                                <option value="yolo11s.pt">YOLO11 Small (Rapide)</option>
+                                <option value="yolo11n.pt">YOLO11 Nano (Ultra rapide)</option>
+                                <option value="yolov8m.pt">YOLOv8 Medium</option>
+                                <option value="yolov8s.pt">YOLOv8 Small</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid">
+                        <div class="form-group">
+                            <label>Échantillonnage temporel (s) :</label>
+                            <input type="number" name="time_step_s" value="0.1" step="0.01" min="0.01" />
+                            <p class="hint">Intervalle entre deux points capturés.</p>
+                        </div>
+                        <div class="form-group">
+                            <label>Distance min regroupement (m) :</label>
+                            <input type="number" name="min_group_dist_m" value="1.0" step="0.1" min="0.1" />
+                        </div>
+                        <div class="form-group">
+                            <label>Max personnes :</label>
+                            <input type="number" name="max_people" value="10" step="1" min="1" />
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                        <button type="submit" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1rem;">
+                            🚀 Lancer l'Analyse
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab: Processing -->
+        <section id="tab-process" class="tab-content">
+            <header class="card-header">
+                <h2>Analyse en cours</h2>
+                <div id="job-status-badge" class="status-badge status-idle">Prêt</div>
+            </header>
+            
+            <div class="card">
+                <div id="status">Aucun job en cours.</div>
+                
+                <div id="progressContainer" style="display: none; margin-top: 2rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span id="progressText" style="font-weight: 600;">0%</span>
+                        <span class="hint">Traitement de la vidéo...</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div id="progressBar" class="progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <p class="hint" style="text-align: center; margin-top: 1rem;">
+                        Veuillez ne pas fermer l'application pendant le traitement.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Results -->
+        <section id="tab-results" class="tab-content">
+            <header class="card-header">
+                <h2>Résultats de l'Analyse</h2>
+                <div id="results-actions" style="display: none;">
+                    <button class="btn btn-outline" id="btn-goto-spaghetti">Diagramme Spaghetti →</button>
+                </div>
+            </header>
+
+            <div id="resultsSummary" class="grid" style="margin-bottom: 1.5rem;">
+                <!-- Filled dynamically -->
+            </div>
+
+            <div class="card" id="segmentViewerCard" style="display: none;">
+                <header class="card-header">
+                    <h3>Historique détaillé des segments</h3>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="segment-char-select" class="btn btn-secondary" style="width: auto; padding-right: 2rem;">
+                            <option value="">-- Choisir un personnage --</option>
+                        </select>
+                        <button id="export-detailed-btn" class="btn btn-primary">📊 Exporter TOUS les segments (CSV)</button>
+                    </div>
+                </header>
+                <div id="segment-details-table-wrapper" class="table-container" style="max-height: 400px; display: none;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Temps (s)</th>
+                                <th>X (m)</th>
+                                <th>Y (m)</th>
+                                <th>Distance (m)</th>
+                                <th>Vitesse (m/s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="segment-table-body"></tbody>
+                    </table>
+                </div>
+                <p id="segment-hint" class="hint" style="margin-top: 1rem;">Sélectionnez un personnage pour voir ses positions précises, ou cliquez sur le bouton pour exporter l'ensemble des données.</p>
+            </div>
+
+            <div class="card">
+                <header class="card-header">
+                    <h3>Résumé par personnage</h3>
+                    <button id="export-summary-btn" class="btn btn-secondary btn-sm">📥 Exporter Résumé (CSV)</button>
+                </header>
+                <div id="resultsContent" class="table-container">
+                    <p class="hint" style="padding: 1rem;">En attente de résultats...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <header class="card-header">
+                    <h3>Visualisation 2D</h3>
+                </header>
+                <div id="graphContent" style="text-align: center;">
+                    <p class="hint">En attente de résultats...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Advanced (Spaghetti) -->
+        <section id="tab-advanced" class="tab-content">
+            <header class="card-header">
+                <h2>Générateur de Diagramme Spaghetti</h2>
+            </header>
+
+            <div id="spaghettiCard" class="grid" style="display: none;">
+                <div class="card">
+                    <header class="card-header"><h3>Paramètres</h3></header>
+                    
+                    <div class="form-group">
+                        <label>Distance min regroupement (m) :</label>
+                        <input type="number" id="spaghetti_min_dist" value="1.0" step="0.1" min="0.1" />
+                    </div>
+                    
+                    <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin: 1.5rem 0;">
+                        <input type="checkbox" id="spaghetti_show_bg" checked style="width: 18px; height: 18px;" />
+                        <label for="spaghetti_show_bg" style="margin-bottom: 0; cursor: pointer;">Afficher l'image de fond</label>
+                    </div>
+
+                    <button type="button" class="btn btn-primary" style="width: 100%;" id="btn-generate-spaghetti">
+                        🎨 Générer le Diagramme
+                    </button>
+                    
+                    <div id="spaghettiStatus" class="hint" style="margin-top: 1rem;"></div>
+                </div>
+
+                <div class="card">
+                    <header class="card-header"><h3>Personnages à inclure</h3></header>
+                    <div id="spaghetti_tracks_list" style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.5rem;">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 8px;">
+                        <button class="btn btn-secondary btn-sm" id="btn-spaghetti-all">Tout cocher</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-spaghetti-none">Tout décocher</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="spaghettiResult" class="card" style="text-align: center; display: none;">
+                <!-- Result image goes here -->
+            </div>
+
+            <div id="no-spaghetti-hint" class="card">
+                <p class="hint">Lancez d'abord une analyse pour accéder à cet outil.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Variables globales
+        var currentTrajJson = null;
+        var lastJobResults = null;
+
+        // Tab System
+        function showTab(tabId) {
+            var tabs = document.querySelectorAll('.tab-content');
+            for(var i=0; i<tabs.length; i++) tabs[i].classList.remove('active');
+            
+            var navItems = document.querySelectorAll('.nav-item');
+            for(var i=0; i<navItems.length; i++) navItems[i].classList.remove('active');
+            
+            var activeTab = document.getElementById(tabId);
+            if(activeTab) activeTab.classList.add('active');
+            
+            var navEl = document.querySelector('[data-tab="' + tabId + '"]');
+            if(navEl) navEl.classList.add('active');
+            
+            document.getElementById('sidebar').classList.remove('mobile-open');
+            
+            if (tabId === 'tab-advanced' && currentTrajJson) {
+                document.getElementById('no-spaghetti-hint').style.display = 'none';
+                document.getElementById('spaghettiCard').style.display = 'grid';
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+        }
+
+        function toggleAllTracks(checked) {
+            var cbs = document.querySelectorAll('.spaghetti-track-cb');
+            for(var i=0; i<cbs.length; i++) cbs[i].checked = checked;
+        }
+
+        // Initialisation de la page
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Page chargée, initialisation...");
+            loadCurrentCalibration();
+            checkLastSelectedVideo();
+
+            // Attacher les événements aux boutons
+            var btnCalib = document.getElementById("btn-select-calib");
+            if(btnCalib) btnCalib.onclick = handleCalibrationFileSelect;
+
+            var btnVideo = document.getElementById("btn-select-video");
+            if(btnVideo) btnVideo.onclick = handleNativeFileSelect;
+
+            var btnSpaghettiAll = document.getElementById("btn-spaghetti-all");
+            if(btnSpaghettiAll) btnSpaghettiAll.onclick = function() { toggleAllTracks(true); };
+
+            var btnSpaghettiNone = document.getElementById("btn-spaghetti-none");
+            if(btnSpaghettiNone) btnSpaghettiNone.onclick = function() { toggleAllTracks(false); };
+
+            var btnGotoSpag = document.getElementById("btn-goto-spaghetti");
+            if(btnGotoSpag) btnGotoSpag.onclick = function() { showTab('tab-advanced'); };
+
+            var btnGenSpag = document.getElementById("btn-generate-spaghetti");
+            if(btnGenSpag) btnGenSpag.onclick = generateSpaghetti;
+        });
+
+        function loadCurrentCalibration() {
+            fetch("/calibration")
+                .then(function(resp) { return resp.ok ? resp.json() : null; })
+                .then(function(data) {
+                    if(!data) return;
+                    var status = document.getElementById("calibStatus");
+                    if (data.world_points && data.world_points.length >= 4) {
+                        var wpts = data.world_points;
+                        var width = Math.abs(wpts[1][0] - wpts[0][0]);
+                        var height = Math.abs(wpts[2][1] - wpts[1][1]);
+                        if (status) {
+                            status.textContent = "Calibré: " + width.toFixed(1) + "m x " + height.toFixed(1) + "m";
+                            status.className = "status-badge status-done";
+                        }
+                    }
+                })
+                .catch(function(e) { console.warn("Erreur calibration:", e); });
+        }
+
+        function checkLastSelectedVideo() {
+            var lastVideo = localStorage.getItem('last_selected_video');
+            if (lastVideo) {
+                var input = document.getElementById("file_path_input");
+                var display = document.getElementById("selected-file-name");
+                if (input) input.value = lastVideo;
+                if (display) {
+                    display.textContent = "📄 " + lastVideo.split('/').pop().split('\\').pop();
+                    display.className = "hint ok";
+                }
+            }
+        }
+
+        function handleCalibrationFileSelect() {
+            if (!window.pywebview || !window.pywebview.api) {
+                alert("Le sélecteur natif n'est disponible qu'en mode application.");
+                return;
+            }
+            window.pywebview.api.select_file().then(function(filePath) {
+                if (filePath) {
+                    document.getElementById("calib_file_path").value = filePath;
+                    var fileName = filePath.split('/').pop().split('\\').pop();
+                    var el = document.getElementById("calib-file-name");
+                    el.textContent = "📄 " + fileName;
+                    el.className = "hint ok";
+                    var calibLink = document.getElementById("advanced-calib-link");
+                    if (calibLink) {
+                        calibLink.href = "/calibration/ui?full_file_path=" + encodeURIComponent(filePath);
+                    }
+                }
+            });
+        }
+
+        function handleNativeFileSelect() {
+            if (!window.pywebview || !window.pywebview.api) {
+                alert("Le sélecteur natif n'est disponible qu'en mode application.");
+                return;
+            }
+            window.pywebview.api.select_file().then(function(filePath) {
+                if (filePath) {
+                    document.getElementById("file_path_input").value = filePath;
+                    var fileName = filePath.split('/').pop().split('\\').pop();
+                    var el = document.getElementById("selected-file-name");
+                    el.textContent = "📄 " + fileName;
+                    el.className = "hint ok";
+                    var calibLink = document.getElementById("advanced-calib-link");
+                    if (calibLink) {
+                        calibLink.href = "/calibration/ui?full_file_path=" + encodeURIComponent(filePath);
+                    }
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function renderMetrics(data) {
+            lastJobResults = data;
+            var summary = document.getElementById("resultsSummary");
+            var container = document.getElementById("resultsContent");
+            var metrics = data.metrics || [];
+
+            summary.innerHTML = 
+                '<div class="card" style="background: #eff6ff; border-left: 4px solid #3b82f6;">' +
+                    '<label>Total Personnes</label>' +
+                    '<div style="font-size: 1.5rem; font-weight: 700; color: #1e40af;">' + (data.total_unique_detected || 0) + '</div>' +
+                '</div>' +
+                '<div class="card" style="background: #fdf2f2; border-left: 4px solid #ef4444;">' +
+                    '<label>Max Simultanés</label>' +
+                    '<div style="font-size: 1.5rem; font-weight: 700; color: #991b1b;">' + (data.max_simultaneous_detected || 0) + '</div>' +
+                '</div>' +
+                '<div class="card" style="background: #f0fdf4; border-left: 4px solid #22c55e;">' +
+                    '<label>Distance Cumulée</label>' +
+                    '<div style="font-size: 1.5rem; font-weight: 700; color: #166534;">' + (data.total_distance_cumulative || 0) + ' m</div>' +
+                '</div>';
+
+            if (metrics.length === 0) {
+                container.innerHTML = '<p class="hint" style="padding: 1rem;">Aucune trajectoire détectée.</p>';
+                document.getElementById("segmentViewerCard").style.display = "none";
+                return;
+            }
+
+            var selector = document.getElementById("segment-char-select");
+            var options = '<option value="">-- Choisir un personnage --</option>';
+            for(var i=0; i<metrics.length; i++) {
+                options += '<option value="' + metrics[i].character_id + '">' + metrics[i].character_name + ' (ID: ' + metrics[i].track_id + ')</option>';
+            }
+            selector.innerHTML = options;
+            document.getElementById("segmentViewerCard").style.display = "block";
+            
+            var exportBtn = document.getElementById("export-detailed-btn");
+            if (data.detailed_csv_file) {
+                exportBtn.onclick = function() { exportCSV(data.detailed_csv_file); };
+            }
+
+            var exportSummaryBtn = document.getElementById("export-summary-btn");
+            if (data.csv_file) {
+                exportSummaryBtn.onclick = function() { exportCSV(data.csv_file); };
+            }
+
+            var html = '<table><thead><tr><th>Track ID</th><th>Distance (m)</th><th>Net (m)</th><th>Durée (s)</th><th>Vitesse (m/s)</th><th>Direction</th></tr></thead><tbody>';
+            for (var i=0; i<metrics.length; i++) {
+                var item = metrics[i];
+                html += '<tr>' +
+                    '<td><strong>' + item.track_id + '</strong></td>' +
+                    '<td>' + (item.distance_m_total || 0) + '</td>' +
+                    '<td>' + (item.distance_m_net || 0) + '</td>' +
+                    '<td>' + (item.duration_s || 0) + '</td>' +
+                    '<td>' + (item.avg_speed_mps || 0) + '</td>' +
+                    '<td>' + (item.main_direction_over_1m || "N/A") + '</td>' +
+                '</tr>';
+            }
+            html += '</tbody></table>';
+            container.innerHTML = html;
+
+            selector.onchange = function() {
+                var charId = parseInt(this.value);
+                var metric = null;
+                for(var i=0; i<metrics.length; i++) {
+                    if(metrics[i].character_id === charId) { metric = metrics[i]; break; }
+                }
+                var wrapper = document.getElementById("segment-details-table-wrapper");
+                var body = document.getElementById("segment-table-body");
+                var hint = document.getElementById("segment-hint");
+
+                if (!metric || !metric.segments) {
+                    wrapper.style.display = "none";
+                    hint.style.display = "block";
+                    return;
+                }
+
+                hint.style.display = "none";
+                var rows = "";
+                for(var j=0; j<metric.segments.length; j++) {
+                    var s = metric.segments[j];
+                    rows += '<tr><td>' + s.t + '</td><td>' + s.x + '</td><td>' + s.y + '</td><td>' + s.dist + '</td><td>' + s.speed + '</td></tr>';
+                }
+                body.innerHTML = rows;
+                wrapper.style.display = "block";
+            };
+        }
+
+        function renderGraph(mapImage, csvFile, detailedCsvFile) {
+            var container = document.getElementById("graphContent");
+            if (!container) return;
+            container.innerHTML = "";
+            if (mapImage) {
+                var imgUrl = "/results/map/" + mapImage + "?t=" + new Date().getTime();
+                var img = document.createElement("img");
+                img.src = imgUrl;
+                img.style.maxWidth = "100%";
+                img.style.display = "block";
+                img.style.margin = "1rem auto";
+                container.appendChild(img);
+
+                var actionsDiv = document.createElement("div");
+                actionsDiv.style.display = "flex";
+                actionsDiv.style.gap = "10px";
+                actionsDiv.style.justifyContent = "center";
+                actionsDiv.style.marginTop = "1rem";
+
+                var btnExpImg = document.createElement("button");
+                btnExpImg.className = "btn btn-secondary";
+                btnExpImg.textContent = "🖼️ Exporter Image";
+                btnExpImg.onclick = function() { exportCSV(mapImage); };
+                actionsDiv.appendChild(btnExpImg);
+                container.appendChild(actionsDiv);
+            } else {
+                container.innerHTML = '<p class="hint">Aucun graphique généré.</p>';
+            }
+        }
+
+        function renderSpaghettiTools(trajJson, metrics) {
+            currentTrajJson = trajJson;
+            var listDiv = document.getElementById("spaghetti_tracks_list");
+            if (!listDiv) return;
+            listDiv.innerHTML = "";
+            if (!metrics || metrics.length === 0) {
+                listDiv.innerHTML = "Aucune trajectoire disponible.";
+                return;
+            }
+            for(var i=0; i<metrics.length; i++) {
+                var m = metrics[i];
+                var div = document.createElement("div");
+                div.style.padding = "4px 8px";
+                div.innerHTML = 
+                    '<label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">' +
+                        '<input type="checkbox" class="spaghetti-track-cb" value="' + m.track_id + '" checked />' +
+                        '<span>ID: ' + m.track_id + ' (' + m.distance_m_total + 'm)</span>' +
+                    '</label>';
+                listDiv.appendChild(div);
+            }
+        }
+
+        function generateSpaghetti() {
+            if (!currentTrajJson) return;
+            var status = document.getElementById("spaghettiStatus");
+            var resultDiv = document.getElementById("spaghettiResult");
+            var minDist = parseFloat(document.getElementById("spaghetti_min_dist").value);
+            var showBg = document.getElementById("spaghetti_show_bg").checked;
+            
+            var selectedIds = [];
+            var cbs = document.querySelectorAll(".spaghetti-track-cb:checked");
+            for(var i=0; i<cbs.length; i++) selectedIds.push(cbs[i].value);
+            
+            if (selectedIds.length === 0) {
+                alert("Sélectionnez au moins un personnage.");
+                return;
+            }
+            
+            if (status) status.textContent = "🎨 Génération...";
+            fetch("/api/generate-spaghetti", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    trajectories_json: currentTrajJson,
+                    min_group_dist_m: minDist,
+                    selected_track_ids: selectedIds,
+                    show_background: showBg
+                })
+            })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                if (status) status.textContent = "Terminé !";
+                var imgUrl = "/results/map/" + data.map_image + "?t=" + new Date().getTime();
+                
+                resultDiv.innerHTML = "";
+                var img = document.createElement("img");
+                img.src = imgUrl;
+                img.style.maxWidth = "100%";
+                img.style.display = "block";
+                img.style.margin = "1rem auto";
+                resultDiv.appendChild(img);
+
+                var exportDiv = document.createElement("div");
+                exportDiv.style.marginTop = "1rem";
+                var btnExpSpag = document.createElement("button");
+                btnExpSpag.className = "btn btn-primary";
+                btnExpSpag.textContent = "📥 Exporter le diagramme";
+                btnExpSpag.onclick = function() { exportCSV(data.map_image); };
+                exportDiv.appendChild(btnExpSpag);
+                resultDiv.appendChild(exportDiv);
+
+                resultDiv.style.display = "block";
+            })
+            .catch(function(e) { if (status) status.textContent = "Erreur : " + e.message; });
+        }
+
+        function exportCSV(sourceFilename) {
+            if (!window.pywebview || !window.pywebview.api) {
+                alert("Exportation native non disponible.");
+                return;
+            }
+            window.pywebview.api.save_file_as(sourceFilename).then(function(targetPath) {
+                if (!targetPath) return;
+                fetch("/api/export-csv", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ source_filename: sourceFilename, target_path: targetPath })
+                }).then(function() { alert("Exportation réussie !"); });
+            });
+        }
+
+        var form = document.getElementById("upload-form");
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var filePath = document.getElementById("file_path_input").value;
+            if (!filePath) { alert("Veuillez choisir une vidéo."); return; }
+            showTab('tab-process');
+            var statusDiv = document.getElementById("status");
+            var badge = document.getElementById("job-status-badge");
+            statusDiv.textContent = "Initialisation...";
+            badge.textContent = "Running";
+            badge.className = "status-badge status-running";
+            document.getElementById("progressContainer").style.display = "block";
+
+            var payload = {
+                file_path: filePath,
+                time_step_s: parseFloat(form.elements["time_step_s"].value),
+                min_group_dist_m: parseFloat(form.elements["min_group_dist_m"].value),
+                max_people: parseInt(form.elements["max_people"].value),
+                model_name: form.elements["model_name"].value
+            };
+
+            fetch("/analyze-local", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                var jobId = data.job_id;
+                var interval = setInterval(function() {
+                    fetch("/jobs/" + jobId).then(function(r) { return r.json(); }).then(function(s) {
+                        var progPercent = Math.round((s.progress || 0) * 100);
+                        document.getElementById("progressBar").style.width = progPercent + "%";
+                        document.getElementById("progressText").textContent = progPercent + "%";
+                        statusDiv.textContent = "Status : " + s.status;
+                        if (s.status === "DONE") {
+                            clearInterval(interval);
+                            badge.textContent = "Terminé";
+                            badge.className = "status-badge status-done";
+                            fetch("/jobs/" + jobId + "/results").then(function(res) { return res.json(); }).then(function(json) {
+                                renderMetrics(json);
+                                renderGraph(json.map_image, json.csv_file, json.detailed_csv_file);
+                                if (json.trajectories_json) renderSpaghettiTools(json.trajectories_json, json.metrics);
+                                document.getElementById("results-actions").style.display = "block";
+                                showTab('tab-results');
+                            });
+                        } else if (s.status === "FAILED") {
+                            clearInterval(interval);
+                            badge.textContent = "Erreur";
+                            badge.className = "status-badge status-error";
+                            statusDiv.innerHTML = '<span class="error">Échec : ' + s.error + '</span>';
+                        }
+                    });
+                }, 2000);
+            })
+            .catch(function(err) { statusDiv.innerHTML = '<span class="error">' + err.message + '</span>'; });
+        });
+    </script>
+</body>
+</html>

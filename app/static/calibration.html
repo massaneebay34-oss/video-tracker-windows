@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calibration Spatiale - Video Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        .calibration-area {
+            position: relative;
+            margin: 20px 0;
+            text-align: center;
+            background-color: #000;
+            overflow: hidden;
+            border-radius: 4px;
+        }
+        #calibration-image {
+            max-width: 100%;
+            display: block;
+            margin: 0 auto;
+        }
+        #calibration-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: crosshair;
+        }
+        .instructions {
+            background-color: #f0f8ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        label {
+            display: inline-block;
+            width: 150px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 8px;
+            width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .input-short {
+            width: 80px;
+        }
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.secondary {
+            background-color: #6c757d;
+        }
+        button.secondary:hover {
+            background-color: #5a6268;
+        }
+        button.danger {
+            background-color: #dc3545;
+        }
+        button.danger:hover {
+            background-color: #c82333;
+        }
+        #status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success { background-color: #dff0d8; color: #3c763d; border: 1px solid #d6e9c6; }
+        .error { background-color: #f2dede; color: #a94442; border: 1px solid #ebccd1; }
+        .info { background-color: #d9edf7; color: #31708f; border: 1px solid #bce8f1; }
+        
+        .point-label {
+            position: absolute;
+            background-color: rgba(255, 255, 0, 0.8);
+            color: black;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+            pointer-events: none;
+            transform: translate(10px, -10px);
+        }
+        .distance-display {
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 14px;
+            background: #eee;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .setup-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .setup-col {
+            flex: 1;
+            min-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Calibration Spatiale - Video Tracker</h1>
+        
+        <div class="instructions">
+            <h3>Instructions</h3>
+            <ol>
+                <li>Sélectionnez la vidéo à utiliser pour la calibration.</li>
+                <li>Cliquez sur l'image pour placer les 4 points (A, B, C, D) formant un rectangle ou un quadrilatère au sol.</li>
+                <li>Entrez les distances réelles (en mètres) mesurées sur le terrain entre ces points.</li>
+                <li>Cliquez sur "Enregistrer la Calibration" pour appliquer les réglages.</li>
+            </ol>
+        </div>
+
+        <div class="setup-row">
+            <div class="setup-col">
+                <div class="form-group">
+                    <label for="video-select">Vidéo source :</label>
+                    <select id="video-select"></select>
+                    <button type="button" class="secondary" id="refresh-frame" style="padding: 5px 10px; font-size: 14px;">Actualiser</button>
+                </div>
+                
+                <div class="distance-display" id="distance-display">
+                    Points : <span id="points-summary">Aucun point placé</span><br>
+                    Distances (pixels) : <span id="pixel-distances">N/A</span>
+                </div>
+            </div>
+            
+            <div class="setup-col">
+                <form id="calibration-form">
+                    <div class="form-group">
+                        <label for="distance-ab">A ↔ B (m) :</label>
+                        <input type="number" id="distance-ab" class="input-short" step="0.01" value="5.0" required>
+                        <label for="distance-bc" style="width: auto; margin-left: 20px;">B ↔ C (m) :</label>
+                        <input type="number" id="distance-bc" class="input-short" step="0.01" value="3.0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="distance-cd">C ↔ D (m) :</label>
+                        <input type="number" id="distance-cd" class="input-short" step="0.01" value="5.0" required>
+                        <label for="distance-da" style="width: auto; margin-left: 20px;">D ↔ A (m) :</label>
+                        <input type="number" id="distance-da" class="input-short" step="0.01" value="3.0" required>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="calibration-area" id="calibration-container">
+            <img id="calibration-image" src="" alt="Image de calibration">
+            <canvas id="calibration-canvas"></canvas>
+            <div id="point-labels"></div>
+        </div>
+        
+        <div class="buttons">
+            <button type="button" id="save-calibration">Enregistrer la Calibration</button>
+            <button type="button" class="danger" id="reset-points">Réinitialiser les points</button>
+            <a href="/static/index.html" style="margin-left: auto;"><button type="button" class="secondary">Retour à l'accueil</button></a>
+        </div>
+        
+        <div id="status"></div>
+    </div>
+    
+    <script>
+        // État de l'application
+        var state = {
+            imagePoints: {A: null, B: null, C: null, D: null},
+            pointOrder: ['A', 'B', 'C', 'D'],
+            nextPointIndex: 0,
+            imageLoaded: false,
+            naturalWidth: 0,
+            naturalHeight: 0
+        };
+
+        var elements = {
+            image: document.getElementById('calibration-image'),
+            canvas: document.getElementById('calibration-canvas'),
+            labels: document.getElementById('point-labels'),
+            status: document.getElementById('status'),
+            videoSelect: document.getElementById('video-select'),
+            pointsSummary: document.getElementById('points-summary'),
+            pixelDistances: document.getElementById('pixel-distances')
+        };
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchVideos();
+            
+            elements.videoSelect.addEventListener('change', loadCalibrationFrame);
+            document.getElementById('refresh-frame').addEventListener('click', loadCalibrationFrame);
+            document.getElementById('reset-points').addEventListener('click', resetPoints);
+            document.getElementById('save-calibration').addEventListener('click', saveCalibration);
+            
+            elements.canvas.addEventListener('click', handleCanvasClick);
+            window.addEventListener('resize', initCanvas);
+        });
+
+        function fetchVideos() {
+            console.log("Fetching videos from /videos endpoint...");
+            fetch('/videos')
+                .then(function(r) {
+                    if (!r.ok) {
+                        console.error("HTTP error fetching videos: " + r.status);
+                        return r.text().then(function(t) { throw new Error(t); });
+                    }
+                    return r.json();
+                })
+                .then(function(data) {
+                    console.log("Received video data:", data);
+                    elements.videoSelect.innerHTML = '';
+                    // Remplacé localStorage par URL Parameter
+                    var urlParams = new URLSearchParams(window.location.search);
+                    var absolutePathVideo = urlParams.get('full_file_path');
+                    var addedAbsolutePathOption = false;
+
+                    // Ajouter l'option pour le fichier sélectionné par chemin absolu, si présent
+                    if (absolutePathVideo) {
+                        var opt = document.createElement('option');
+                        opt.value = absolutePathVideo;
+                        opt.textContent = "Analyse: " + absolutePathVideo.split('/').pop().split('\\').pop();
+                        opt.selected = true; // Sélectionner par défaut
+                        elements.videoSelect.appendChild(opt);
+                        addedAbsolutePathOption = true;
+                    }
+
+                    if (data.videos && data.videos.length > 0) {
+                        for (var i = 0; i < data.videos.length; i++) {
+                            var v = data.videos[i];
+                            var opt = document.createElement('option');
+                            opt.value = v;
+                            opt.textContent = v;
+                            elements.videoSelect.appendChild(opt);
+                        }
+
+                        // Si aucune option de chemin absolu n'a été ajoutée, tenter de présélectionner
+                        if (!addedAbsolutePathOption) {
+                            var lastSelectedVideo = localStorage.getItem('last_selected_video'); // Conserver la dernière calibration pour la vidéo
+                            if (lastSelectedVideo && data.videos.indexOf(lastSelectedVideo) !== -1) {
+                                elements.videoSelect.value = lastSelectedVideo;
+                            }
+                        }
+                    } else if (addedAbsolutePathOption) {
+                        // Si seulement le fichier par chemin absolu est présent, il est déjà sélectionné.
+                    } else {
+                        showStatus("Aucune vidéo trouvée dans le dossier uploads et pas de fichier sélectionné via l'analyse.", "error");
+                        return; // Empêcher loadCalibrationFrame() si rien n'est disponible
+                    }
+
+                    loadCalibrationFrame(); // Charger la frame de la vidéo sélectionnée (ou la première par défaut)
+                })
+                .catch(function(err) {
+                    showStatus("Erreur lors de la récupération des vidéos: " + err, "error");
+                });
+        }
+
+        function loadCalibrationFrame() {
+            var selectedValue = elements.videoSelect.value;
+            if (!selectedValue) {
+                showStatus("Aucune valeur sélectionnée.", "error");
+                return;
+            }
+
+            // Déterminer si la valeur est un chemin absolu ou un simple nom de vidéo
+            var url = '/calibration/frame?';
+            if (selectedValue.indexOf('/') !== -1 || selectedValue.indexOf('\\') !== -1) { // Est-ce un chemin ?
+                url += 'full_file_path=' + encodeURIComponent(selectedValue);
+            } else {
+                url += 'video_name=' + encodeURIComponent(selectedValue);
+            }
+
+            // Sauvegarder localement pour index.html (le nom du fichier d'uploads ou le chemin complet)
+            localStorage.setItem('last_selected_video', selectedValue);
+
+            showStatus("Chargement de l'image...", "info");
+            fetch(url)
+                .then(function(r) {
+                    if (!r.ok) {
+                        return r.text().then(function(t) {
+                            throw new Error(t);
+                        });
+                    }
+                    return r.json();
+                })
+                .then(function(data) {
+                    elements.image.src = data.image_url + "?t=" + Date.now();
+                    elements.image.onload = function() {
+                        state.imageLoaded = true;
+                        state.naturalWidth = data.original_width || elements.image.naturalWidth;
+                        state.naturalHeight = data.original_height || elements.image.naturalHeight;
+                        initCanvas();
+                        showStatus("Image chargée. Placez les points A, B, C et D.", "success");
+                    };
+                })
+                .catch(function(err) {
+                    showStatus("Erreur: " + err.message, "error");
+                });
+        }
+
+        function initCanvas() {
+            if (!state.imageLoaded) return;
+            
+            var rect = elements.image.getBoundingClientRect();
+            elements.canvas.width = rect.width;
+            elements.canvas.height = rect.height;
+            elements.canvas.style.left = elements.image.offsetLeft + 'px';
+            elements.canvas.style.top = elements.image.offsetTop + 'px';
+            
+            redraw();
+        }
+
+        function handleCanvasClick(e) {
+            if (!state.imageLoaded) return;
+            if (state.nextPointIndex >= 4) {
+                showStatus("Tous les points sont déjà placés. Cliquez sur 'Réinitialiser' pour recommencer.", "info");
+                return;
+            }
+
+            var rect = elements.canvas.getBoundingClientRect();
+            var x_view = e.clientX - rect.left;
+            var y_view = e.clientY - rect.top;
+            
+            // Conversion en coordonnées image native (1280x720 car le backend redimensionne ainsi)
+            // Note: Le backend sauvegarde l'image en 1280x720 max, donc on doit se caler là-dessus
+            var x_native = (x_view / rect.width) * 1280;
+            var y_native = (y_view / rect.height) * 720;
+
+            var pointName = state.pointOrder[state.nextPointIndex];
+            state.imagePoints[pointName] = { x: x_native, y: y_native };
+            state.nextPointIndex++;
+
+            redraw();
+            updateStats();
+            
+            if (state.nextPointIndex < 4) {
+                showStatus("Point " + pointName + " placé. Placez le point " + state.pointOrder[state.nextPointIndex] + "...", "info");
+            } else {
+                showStatus("Tous les points sont placés. Vérifiez les distances réelles et enregistrez.", "success");
+            }
+        }
+
+        function resetPoints() {
+            state.nextPointIndex = 0;
+            state.pointOrder.forEach(function(p) {
+                state.imagePoints[p] = null;
+            });
+            redraw();
+            updateStats();
+            showStatus("Points réinitialisés. Placez le point A.", "info");
+        }
+
+        function redraw() {
+            var ctx = elements.canvas.getContext('2d');
+            ctx.clearRect(0, 0, elements.canvas.width, elements.canvas.height);
+            elements.labels.innerHTML = '';
+
+            var rect = elements.canvas.getBoundingClientRect();
+            var points = [];
+
+            state.pointOrder.forEach(function(name) {
+                var pt = state.imagePoints[name];
+                if (pt) {
+                    // Convertir de native (1280x720) vers vue
+                    var vx = (pt.x / 1280) * rect.width;
+                    var vy = (pt.y / 720) * rect.height;
+                    points.push({ name: name, x: vx, y: vy });
+
+                    // Dessiner le point
+                    ctx.fillStyle = 'yellow';
+                    ctx.strokeStyle = 'black';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(vx, vy, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Ajouter label
+                    var label = document.createElement('div');
+                    label.className = 'point-label';
+                    label.textContent = name;
+                    label.style.left = (elements.canvas.offsetLeft + vx) + 'px';
+                    label.style.top = (elements.canvas.offsetTop + vy) + 'px';
+                    elements.labels.appendChild(label);
+                }
+            });
+
+            // Dessiner les lignes
+            if (points.length >= 2) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(255, 255, 0, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.moveTo(points[0].x, points[0].y);
+                for (var i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                if (points.length === 4) {
+                    ctx.lineTo(points[0].x, points[0].y); // Fermer le polygone
+                    ctx.fillStyle = 'rgba(255, 255, 0, 0.1)';
+                    ctx.fill();
+                }
+                ctx.stroke();
+            }
+        }
+
+        function updateStats() {
+            var placed = state.pointOrder.filter(function(p) { return state.imagePoints[p]; }).length;
+            var pointsSummaryText = state.pointOrder.filter(function(p) { return state.imagePoints[p]; }).join(', ');
+            elements.pointsSummary.textContent = placed > 0 ? pointsSummaryText : "Aucun point placé";
+            
+            if (placed >= 2) {
+                var calc = function(p1, p2) {
+                    if (!state.imagePoints[p1] || !state.imagePoints[p2]) return null;
+                    var dx = state.imagePoints[p2].x - state.imagePoints[p1].x;
+                    var dy = state.imagePoints[p2].y - state.imagePoints[p1].y;
+                    return Math.sqrt(dx*dx + dy*dy).toFixed(1);
+                };
+                
+                var ab = calc('A', 'B');
+                var bc = calc('B', 'C');
+                var cd = calc('C', 'D');
+                var da = calc('D', 'A');
+                
+                var text = "AB: " + (ab || '?') + "px";
+                if (bc) text += ", BC: " + bc + "px";
+                if (cd) text += ", CD: " + cd + "px";
+                if (da) text += ", DA: " + da + "px";
+                elements.pixelDistances.textContent = text;
+            } else {
+                elements.pixelDistances.textContent = "N/A";
+            }
+        }
+
+        function saveCalibration() {
+            if (state.nextPointIndex < 4) {
+                showStatus("Veuillez placer les 4 points (A, B, C, D) avant d'enregistrer.", "error");
+                return;
+            }
+
+            var realDistances = {
+                AB: parseFloat(document.getElementById('distance-ab').value),
+                BC: parseFloat(document.getElementById('distance-bc').value),
+                CD: parseFloat(document.getElementById('distance-cd').value),
+                DA: parseFloat(document.getElementById('distance-da').value)
+            };
+
+            if (Object.values(realDistances).some(function(d) { return isNaN(d) || d <= 0; })) {
+                showStatus("Veuillez entrer des distances réelles valides (positives).", "error");
+                return;
+            }
+
+            var payload = {
+                image_points: {
+                    A: [state.imagePoints.A.x, state.imagePoints.A.y],
+                    B: [state.imagePoints.B.x, state.imagePoints.B.y],
+                    C: [state.imagePoints.C.x, state.imagePoints.C.y],
+                    D: [state.imagePoints.D.x, state.imagePoints.D.y]
+                },
+                real_distances: realDistances
+            };
+
+            showStatus("Enregistrement en cours...", "info");
+            
+            fetch('/calibration', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function(r) {
+                if (!r.ok) {
+                    return r.text().then(function(t) {
+                        throw new Error(t);
+                    });
+                }
+                return r.json();
+            })
+            .then(function(data) {
+                showStatus("Calibration enregistrée avec succès !", "success");
+            })
+            .catch(function(err) {
+                showStatus("Erreur lors de l'enregistrement: " + err.message, "error");
+            });
+        }
+
+        function showStatus(msg, type) {
+            elements.status.textContent = msg;
+            elements.status.className = type;
+            elements.status.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

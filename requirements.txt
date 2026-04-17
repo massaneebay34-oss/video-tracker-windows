@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python
+ultralytics>=8.3.0
+numpy
+matplotlib
+lapx
+pywebview
